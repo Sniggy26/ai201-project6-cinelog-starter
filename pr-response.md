@@ -1,7 +1,11 @@
 # PR Response Doc — CineLog Watchlist Feature
-
 ## AI Usage
-<!-- Fill in at the end -->
+
+I used Claude throughout this project for orientation and verification, not for making the design decisions themselves:
+- **Codebase orientation:** Used Claude to walk through unfamiliar files (`models.py`, `services/collection_service.py`, `routes/watchlist/watchlist.py`) and explain what existing patterns (naming conventions, exception handling, fixture structure) I needed to follow for each review comment.
+- **Code verification, not code generation:** For Comments 1–3 and 6, I wrote the actual code changes myself and had Claude check them against the established patterns before committing — for example, confirming my `AlreadyInWatchlistError` dedup check matched `add_to_collection()`'s query-then-raise structure, and catching a placement inconsistency (exception class defined after the function instead of before, per convention).
+- **Debugging:** Claude helped me diagnose a real bug my own test caught — `get_watchlist()` crashed with `AttributeError` because `Film` had no relationship configured for `WatchlistEntry`. It also helped me recover from a tangled interactive rebase (accidentally reopening an editor mid-replay) without losing any commits.
+- **Comments 4 and 5 (design decisions):** I wrote both positions and reasoning myself. I did not ask Claude to draft an argument for either — Claude's role here was limited to orientation questions (e.g., whether the codebase had any existing visibility-toggle logic) before I wrote my own reasoning.
 
 ## Comment 1 — Rename
 **What I did:** Renamed `save_to_watchlist()` to `add_to_watchlist()` in `services/watchlist_service.py` to match the project's `verb_to_noun` convention (`add_to_collection`, `remove_from_collection`). Updated the two call sites in `routes/watchlist.py`: the import and the function call in `add_film()`.
