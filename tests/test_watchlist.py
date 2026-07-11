@@ -96,11 +96,10 @@ def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
     FilmNotFoundError, not a database integrity error.
     """
     with app.app_context():
-        fake_film_id = 999999
+        fake_film_id = "00000000-0000-0000-0000-000000000000"
 
         with pytest.raises(FilmNotFoundError):
             add_to_watchlist(user_id=sample_user, film_id=fake_film_id)
-
 
 # ── Sort order ───────────────────────────────────────────────────────────────
 
@@ -130,3 +129,4 @@ def test_get_watchlist_returns_newest_first(app, sample_user):
 
         assert titles[0] == "Blade Runner"
         assert titles[1] == "Alien"
+
