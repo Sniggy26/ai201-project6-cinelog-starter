@@ -33,5 +33,9 @@
 **How I resolved it:** Re-added the `WatchlistEntry` model to `models.py`, updating `film_id` from `db.Integer` to `db.String(36)` to match the new UUID `Film.id`. Updated `add_to_watchlist()`'s docstring in `watchlist_service.py` to reflect `film_id` as a UUID string rather than an integer. Updated the fake ID in `test_add_to_watchlist_nonexistent_film_raises` from `999999` to a UUID-formatted string, matching the pattern in `test_collection.py`. Fixed a stale docstring in `routes/watchlist/watchlist.py` describing `film_id` as an int.
 **How I verified no conflict remains:** Ran `pytest tests/ -v` after each fix — all 8 tests pass. Confirmed via `grep` that `WatchlistEntry` and its UUID-typed `film_id` column exist correctly in `models.py`, and manually reviewed `routes/watchlist/watchlist.py` for any remaining integer-casting logic (none found).
 
+## Commit History Screenshot
+
+![commit history](screenshots/commit-history.png)
+
 ## PR Description
 <!-- Written at the end -->
