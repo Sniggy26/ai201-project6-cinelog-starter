@@ -42,4 +42,50 @@ I used Claude throughout this project for orientation and verification, not for 
 ![commit history](screenshots/commit-history.png)
 
 ## PR Description
-<!-- Written at the end -->
+## What this PR does
+
+Adds a watchlist feature to CineLog, allowing users to save films they want to watch (as distinct from the existing collection feature, which tracks films already watched). Includes a new `WatchlistEntry` model, service functions (`add_to_watchlist`, `get_watchlist`), and REST endpoints (`GET /watchlist/<user_id>`, `POST /watchlist/<user_id>/add`).
+
+This PR addresses all six review comments from @dev-lead:
+1. Renamed `save_to_watchlist()` to `add_to_watchlist()` to match the project's `verb_to_noun` naming convention.
+2. Added deduplication — attempting to add a film already on the watchlist now raises `AlreadyInWatchlistError` instead of creating a duplicate entry.
+3. Added `tests/test_watchlist.py`, covering the happy path, duplicate handling, and nonexistent film IDs.
+4. Documented the default visibility decision (see below).
+5. Documented the sort order decision (see below).
+6. Rebased onto `main` to pick up the film ID UUID migration, and fixed a watchlist-specific issue the rebase surfaced (see Bug Found below).
+
+## Design decisions
+
+**Default visibility (`public=True`):** Kept the default as public. CineLog is a community/discovery app, and public watchlists support that core use case — seeing what others want to watch, getting recommendations — without requiring extra setup from users. The tradeoff is that a watchlist reflects intent rather than confirmed behavior, which some users may consider more private than a collection; this can be addressed by allowing per-entry visibility changes if needed later.
+
+**Sort order (date added vs. alphabetical):** Changed the default from alphabetical to date-added (newest first), matching @dev-lead's preference and `get_collection()`'s existing convention. This surfaces what a user is currently interested in rather than requiring them to scroll a large list, while keeping the door open for alphabetical as an optional, non-default sort in the future.
+
+## Bug found during rebase
+
+Rebasing onto `main` (which migrated `Film.id` from integer to UUID) caused the `WatchlistEntry` model to be silently dropped from `models.py` during auto-merge, since it didn't exist on `main` at all. This wasn't flagged as a conflict — it just disappeared, and only surfaced as an `ImportError` when running the test suite. Re-added `WatchlistEntry` with the corrected UUID-typed `film_id` column, and updated stale integer references in docstrings and test fixtures accordingly.
+
+## How to test manually
+
+1. Install dependencies and start the app:
+```bash
+   pip install -r requirements.txt
+   python app.py
+```
+2. Create a user and a film via the existing endpoints (or use seeded data if available).
+3. Add a film to the watchlist:
+```bash
+   curl -X POST http://127.0.0.1:5000/watchlist/<user_id>/add \
+     -H "Content-Type: application/json" \
+     -d '{"film_id": "<film_id>"}'
+```
+4. View the watchlist (should show the film just added, newest first):
+```bash
+   curl http://127.0.0.1:5000/watchlist/<user_id>
+```
+5. Try adding the same film again — should return an error rather than a duplicate entry.
+6. Try adding a nonexistent film ID — should return a `FilmNotFoundError`-based error, not a raw database exception.
+
+Alternatively, run the automated test suite:
+```bash
+pytest tests/ -v
+```
