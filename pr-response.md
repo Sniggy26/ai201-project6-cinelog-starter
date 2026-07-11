@@ -29,9 +29,9 @@
 **Bug found while testing:** Writing this test surfaced a pre-existing bug unrelated to my changes — `Film` only had a `collection_entries` relationship in `models.py`, with no equivalent for `WatchlistEntry`. This meant `entry.film` in `get_watchlist()` would always raise `AttributeError`, so the endpoint was broken from the start (untested until now). Fixed by adding `watchlist_entries = db.relationship("WatchlistEntry", backref="film", lazy=True)` to the `Film` model, mirroring the existing `collection_entries` line.
 
 ## Comment 6 — Rebase
-**What conflicted:**
-**How I resolved it:**
-**How I verified no conflict remains:**
+**What conflicted:** Rebasing `feature/watchlist` onto `upstream/main` produced a conflict in `.gitignore` (both branches added one independently — resolved by merging both sets of ignore patterns). The deeper issue wasn't a textual conflict but a silent one: the auto-merge of `models.py` dropped the `WatchlistEntry` class entirely, since upstream's `main` never contained it and the UUID-migration commit only touched `User`, `Film`, and `CollectionEntry`. This wasn't caught by git as a conflict — it just silently disappeared, and only surfaced as an `ImportError` when running the test suite.
+**How I resolved it:** Re-added the `WatchlistEntry` model to `models.py`, updating `film_id` from `db.Integer` to `db.String(36)` to match the new UUID `Film.id`. Updated `add_to_watchlist()`'s docstring in `watchlist_service.py` to reflect `film_id` as a UUID string rather than an integer. Updated the fake ID in `test_add_to_watchlist_nonexistent_film_raises` from `999999` to a UUID-formatted string, matching the pattern in `test_collection.py`. Fixed a stale docstring in `routes/watchlist/watchlist.py` describing `film_id` as an int.
+**How I verified no conflict remains:** Ran `pytest tests/ -v` after each fix — all 8 tests pass. Confirmed via `grep` that `WatchlistEntry` and its UUID-typed `film_id` column exist correctly in `models.py`, and manually reviewed `routes/watchlist/watchlist.py` for any remaining integer-casting logic (none found).
 
 ## PR Description
 <!-- Written at the end -->
